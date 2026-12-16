@@ -1,72 +1,68 @@
 ---
-title: GXSIO API reference
-description: Browse the GXSIO public API's endpoints, try requests with an organization API key, and see where the API differs from its schema.
+title: GraphxServer.io API reference
+description: Find an endpoint, authenticate a request, and interpret the response.
 ---
 
-The pages in this section render the GXSIO API's OpenAPI schema as an interactive reference. Open an endpoint group to see its parameters, response schemas and code samples, or send a request from the playground.
-
 <Cards>
-  <Card title="V2 location aliases" href="/docs/api/v2/location-aliases" description="List, create, rename and delete aliases for a product view's locations." />
-  <Card title="V1 product mockup requests" href="/docs/api/v1/product-mockup-requests" description="Products, parts, views, suppliers, and mockup orders with their status." />
-  <Card title="V1 product lines" href="/docs/api/v1/product-lines" description="Product lines and the base colors available to them." />
-  <Card title="V1 location aliases" href="/docs/api/v1/location-aliases" description="The legacy location alias contract. New integrations should use V2." />
+  <Card title="Product catalog (PDB)" href="/docs/api/pdb" description="Search by SKU, find supplier locations and colors, and generate proofs." />
+  <Card title="Products and mockups" href="/docs/api/v1/product-mockup-requests" description="Find suppliers, parts, and views. Create mockups and check order status." />
+  <Card title="Product lines" href="/docs/api/v1/product-lines" description="List product lines, look up base colors, or create a collection." />
+  <Card title="Location aliases" href="/docs/api/v2/location-aliases" description="Give a location a familiar name and set a default alias." />
+  <Card title="Lifestyle images" href="/docs/api/v2/lifestyle" description="Generate scenes from a product image and retrieve fresh download links." />
 </Cards>
 
-The [health checks](/docs/api/health) and the deprecated [V1 security](/docs/api/v1/security) endpoint are in the sidebar.
+For a complete example, follow [Create and track a mockup](/docs/mockups). Existing integrations can also use the [V1 location alias reference](/docs/api/v1/location-aliases).
 
 ## Base URL
 
 ```text
-https://api.graphxserver.io/
+https://beta.api.graphxserver.io
 ```
 
-Every path in this reference is relative to that URL. V1 paths start with `/api`, while V2 paths start with `/v2`.
+Append each path to this production host exactly as shown. The catalog keeps its `/api/pdb/` prefix even when a path includes `v2`.
 
-| Path in the reference | Full URL |
+| API | Example URL |
 | --- | --- |
-| `/health` | `https://api.graphxserver.io/health` |
-| `/api/ProductLine/GetAllProductColors` | `https://api.graphxserver.io/api/ProductLine/GetAllProductColors` |
-| `/v2/location-aliases/{id}` | `https://api.graphxserver.io/v2/location-aliases/{id}` |
+| Product catalog | `https://beta.api.graphxserver.io/api/pdb/product/list` |
+| V1 | `https://beta.api.graphxserver.io/api/ProductLine/GetAllProductColors` |
+| V2 | `https://beta.api.graphxserver.io/v2/location-aliases/{id}` |
 
 ## Authenticate
 
-Send an organization API key in the `Authorization` header. Create one by following [Create and manage API keys](../api-keys/index.mdx).
+Send your [organization API key](/docs/api-keys/use-an-api-key) as `Authorization: Bearer $GXS_API_KEY`. The [health checks](/docs/api/health) do not require a key. The deprecated [V1 token endpoint](/docs/api/v1/security) uses its own headers. New integrations can send the key directly.
 
-```bash
-curl "https://api.graphxserver.io/api/ProductMockupRequest/GetSuppliersForCompany?companyname=Acme" \
-  --header "Authorization: Bearer $GXS_API_KEY"
-```
+Access depends on the organization, the key's permissions, and the features enabled for your account.
 
-The key decides which company's data you see. A request for a record that belongs to another company fails with "does not belong to your company". Load the key from your secret store and keep it out of shell history, code and logs.
+## Required permissions
 
-Every endpoint except the three health checks needs this header. Without it, the API answers `401` with "Missing Authorization header". The schema only declares authentication on the V2 endpoints, but the V1 endpoints need it too, so this reference marks them as requiring it.
+| Operation | Permission |
+| --- | --- |
+| Read catalog data, including suppliers, products, views, and colors | `gxsio.catalog.read` |
+| Change catalog data, submit template requests, or generate proofs | `gxsio.pdb.write` |
+| Create a single-view or multiple-view mockup | `gxsio.mockup.create` |
+| Check a single-view order | `gxsio.mockup.read` |
+| Check or regenerate a multiple-view order | `gxsio.mockup.create` |
+| List product lines or check a product line order | `gxsio.product-line.read` |
+| Create a product line or submit a product line order | `gxsio.product-line.write` |
+| List location aliases | `gxsio.location-alias.read` |
+| Create, update, or delete aliases | `gxsio.location-alias.write` |
+| Generate lifestyle images | `gxsio.lifestyle.generate` |
+| Retrieve a lifestyle generation | `gxsio.lifestyle.read` |
 
-## V1 and V2
+## Requests and responses
 
-V1 copies the contract of the older GraphxServer.io API so existing integrations keep working. Its paths are PascalCase, such as `GetProductListForCustomer`, and successful responses wrap their data in a `tObject` field.
+For [catalog operations](/docs/api/pdb), follow the body shown for each endpoint. Some searches use POST and require only read access. For GET requests with a JSON body, [use curl or the documented POST alternative](/docs/api/pdb#get-requests-with-json-bodies).
 
-```json
-{
-  "tObject": [
-    { "id": 1, "title": "PCNA" },
-    { "id": 7, "title": "GraphXSource" }
-  ]
-}
-```
+V1 product and mockup requests use case-sensitive field names. For JSON requests, put the fields inside `tObject`. Read the result from `tObject` on success. Its shape depends on the endpoint. For example, the supplier list is an array and a page of products is an object with a `data` array.
 
-The schema doesn't describe V1 response bodies, so the reference shows them as "Empty". Use the playground to see a real response.
-
-V2 uses resource-style paths such as `/v2/location-aliases/{id}`. V2 includes location aliases and lifestyle image generation. If you're starting a new integration and V2 covers what you need, use V2.
-
-Some V1 endpoints exist in the schema but aren't built yet. They answer `501` with the code `GXSIO.ENDPOINT_NOT_IMPLEMENTED`. In the development environment this includes `GetAllProductLines` and `GetGraphXServerAPIToken`.
+V2 uses resource paths such as `/v2/location-aliases/{id}`. Send the JSON body shown for the operation directly. For lifestyle images, save `data.generationId` when present. Use it to request new download links without generating the images again. Check each entry in `data.variations` for an image URL or an error.
 
 ## Errors
 
-Errors come back as JSON problem details with a matching HTTP status.
+Check the HTTP status before reading a success response. When the API returns `application/problem+json`, use `code` to distinguish errors and `detail` to understand what went wrong.
 
 ```json
 {
-  "type": "https://graphxserver.io/problems/unprocessable",
   "title": "Unprocessable request",
   "status": 422,
   "detail": "A product identifier is required",
@@ -76,25 +72,18 @@ Errors come back as JSON problem details with a matching HTTP status.
 }
 ```
 
-Include the `traceId` when you report a problem. It lets the API team find the request in their logs.
+| HTTP status | Recommended action |
+| --- | --- |
+| `400` or `422` | Check required fields, capitalization, and parameter types. |
+| `401` or `403` | [Check authentication and permissions](/docs/api-keys/use-an-api-key#handle-authentication-errors). |
+| `404` | Verify the path, resource identifier, and feature availability. |
+| `429` | Slow down and respect `Retry-After` if present. |
+| `5xx` | Retry reads after a delay. Check for an existing order before repeating a creation request. |
 
-The schema's description says V1 returns business errors as HTTP `200`. That isn't what the development API did when this page was written. Missing parameters, unknown records and unbuilt endpoints all returned `400`, `404`, `422` and `501`. Check the status code, and don't treat every `200` as a success until the API team confirms which behavior is intended.
+When contacting support, include the request path, status, and `traceId` if present. Remove API keys and signed URLs.
 
 ## Use the playground
 
-The playground sends real requests to the production API from your browser. Paste a production API key into the authorization field. Use a test organization when trying requests. `POST`, `PATCH` and `DELETE` requests change data.
+The playground sends requests to the production API. Use a test organization and review the request before sending it. Submitting orders, generating images, and changing supplier availability can affect real data.
 
-Endpoint summaries, parameter descriptions, and health-check messages are manually translated into English. API paths, parameter names, and payload fields keep their original names.
-
-Some query parameters, such as `CustomerName` and `CompanyName`, are marked required. In testing, `GetProductListForCustomer` returned the key's own products without `CustomerName`, so the key seems to decide the company. Send these parameters anyway until the API team says they can be dropped.
-
-## Live reference and schema
-
-- [Live Swagger UI](https://api.graphxserver.io/api)
-- [Live OpenAPI JSON](https://api.graphxserver.io/api-json)
-- [Schema snapshot used by these pages](/openapi/gxsio.json)
-
-The snapshot was downloaded from the development API on November 5, 2026. The live API can change before these pages are refreshed.
-
-The downloaded schema has no `servers` entry, doesn't define the `bearer` scheme its V2 operations use, and doesn't declare authentication on V1. This reference fills those gaps when it renders the pages. The snapshot includes English documentation text and the public API-key authentication description.
-
+[Download the OpenAPI schema](/openapi/gxsio.json). This public reference was refreshed from the production API on December 16, 2026. Availability can vary by account.

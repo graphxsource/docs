@@ -3,7 +3,7 @@
   "paths": {
     "/health": {
       "get": {
-        "description": "Detailed status for each dependency",
+        "description": "Check the overall status of the API",
         "operationId": "HealthController_check",
         "parameters": [],
         "responses": {
@@ -18,7 +18,7 @@
             }
           },
           "503": {
-            "description": "Postgres or Redis is unavailable",
+            "description": "The API is temporarily unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -44,7 +44,7 @@
             "description": "Service is ready"
           },
           "503": {
-            "description": "Postgres or Redis is unavailable"
+            "description": "The API is temporarily unavailable"
           }
         },
         "summary": "Readiness probe",
@@ -109,7 +109,8 @@
         "summary": "Return the same GXS_O-* API key if valid for use as a Bearer credential (deprecated)",
         "tags": [
           "Legacy V1 - Security"
-        ]
+        ],
+        "deprecated": true
       }
     },
     "/api/ProductMockupRequest/GetProductListForCustomer": {
@@ -118,7 +119,7 @@
         "parameters": [
           {
             "name": "CustomerName",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -126,7 +127,7 @@
           },
           {
             "name": "Page",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -166,7 +167,43 @@
         "summary": "Get product parts",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "productID": {
+                        "type": "string",
+                        "example": "TEE-100"
+                      },
+                      "companyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "supplierId": {
+                        "type": "string",
+                        "example": "7"
+                      }
+                    },
+                    "required": [
+                      "productID"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/GetProductPartDetails": {
@@ -183,7 +220,7 @@
           },
           {
             "name": "supplierId",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -191,7 +228,7 @@
           },
           {
             "name": "CompanyName",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -228,7 +265,7 @@
           },
           {
             "name": "supplierId",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -236,7 +273,7 @@
           },
           {
             "name": "CompanyName",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -273,10 +310,52 @@
             "bearer": []
           }
         ],
-        "summary": "Get geometry for the requested views",
+        "summary": "Get images for the requested views",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "productViewIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                      },
+                      "outputFileFormat": {
+                        "type": "string"
+                      },
+                      "companyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "pdfPageSize": {
+                        "$ref": "#/components/schemas/PageSize"
+                      }
+                    },
+                    "required": [
+                      "productViewIds"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/GetMappedSupplierLocationsForProduct": {
@@ -293,7 +372,7 @@
           },
           {
             "name": "supplierId",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -301,7 +380,7 @@
           },
           {
             "name": "companyname",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -330,7 +409,7 @@
         "parameters": [
           {
             "name": "companyname",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -355,6 +434,7 @@
     },
     "/api/ProductMockupRequest/GetProductMockupRequestExternal": {
       "post": {
+        "description": "Each view in `mockupRequestOrderProductExternalResponse[]` includes a `transactionID` for the render. It is `null` until a render is available.",
         "operationId": "ProductMockupRequestController_getProductMockupRequestExternal",
         "parameters": [],
         "responses": {
@@ -370,11 +450,91 @@
         "summary": "Create a single-view mockup order",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "CompanyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "mockupRequestType": {
+                        "type": "string",
+                        "enum": [
+                          "Standard",
+                          "Premium"
+                        ]
+                      },
+                      "PONumber": {
+                        "type": "string",
+                        "example": "ACME-1042"
+                      },
+                      "OutputFileFormat": {
+                        "type": "string",
+                        "default": "png",
+                        "enum": [
+                          "png",
+                          "jpg",
+                          "jpeg",
+                          "webp",
+                          "pdf"
+                        ]
+                      },
+                      "pdfPageSize": {
+                        "$ref": "#/components/schemas/PageSize"
+                      },
+                      "ShowBoundingBox": {
+                        "type": "boolean"
+                      },
+                      "measurementFormat": {
+                        "type": "string",
+                        "enum": [
+                          "decimal",
+                          "fraction"
+                        ],
+                        "default": "decimal"
+                      },
+                      "upscaleTo": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4
+                      },
+                      "mockupRequestOrderProduct": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/SingleViewProduct"
+                        },
+                        "minItems": 1,
+                        "maxItems": 1
+                      }
+                    },
+                    "required": [
+                      "CompanyName",
+                      "mockupRequestType",
+                      "mockupRequestOrderProduct"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/CreateMockupOrderForMultipleViews": {
       "post": {
+        "description": "Each view in `mockupOrderProductResponse.mockupRequestOrderProductViewResponse[]` includes a `transactionID` for the render. It is `null` until a render is available.",
         "operationId": "ProductMockupRequestController_createMockupOrderForMultipleViews",
         "parameters": [],
         "responses": {
@@ -390,11 +550,86 @@
         "summary": "Create a multiple-view mockup order",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "companyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "mockupRequestType": {
+                        "type": "string",
+                        "enum": [
+                          "Standard",
+                          "Premium"
+                        ]
+                      },
+                      "PONumber": {
+                        "type": "string",
+                        "example": "ACME-1042"
+                      },
+                      "OutputFileFormat": {
+                        "type": "string",
+                        "default": "png",
+                        "enum": [
+                          "png",
+                          "jpg",
+                          "jpeg",
+                          "webp",
+                          "pdf"
+                        ]
+                      },
+                      "pdfPageSize": {
+                        "$ref": "#/components/schemas/PageSize"
+                      },
+                      "ShowBoundingBox": {
+                        "type": "boolean"
+                      },
+                      "measurementFormat": {
+                        "type": "string",
+                        "enum": [
+                          "decimal",
+                          "fraction"
+                        ],
+                        "default": "decimal"
+                      },
+                      "upscaleTo": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4
+                      },
+                      "mockupOrderProduct": {
+                        "$ref": "#/components/schemas/MultiViewProduct"
+                      }
+                    },
+                    "required": [
+                      "companyName",
+                      "mockupRequestType",
+                      "mockupOrderProduct"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/GetProductMockupRequestStatus": {
       "post": {
+        "description": "Each view in `mockupRequestOrderProduct[]` includes a `transactionID` for the render. It is `null` until a render is available.",
         "operationId": "ProductMockupRequestController_getProductMockupRequestStatus",
         "parameters": [],
         "responses": {
@@ -410,11 +645,45 @@
         "summary": "Get mockup order status",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "CompanyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "MockupOrderNumber": {
+                        "type": "string",
+                        "example": "MCKP-1A2B3C4D"
+                      }
+                    },
+                    "required": [
+                      "CompanyName",
+                      "MockupOrderNumber"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/GetStatusForMultipleViewMockup": {
       "post": {
+        "description": "Each view in `mockupOrderProductResponse.mockupRequestOrderProductViewResponse[]` includes a `transactionID` for the render. It is `null` until a render is available.",
         "operationId": "ProductMockupRequestController_getStatusForMultipleViewMockup",
         "parameters": [],
         "responses": {
@@ -430,11 +699,51 @@
         "summary": "Get multiple-view mockup order status with regeneration",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "CompanyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "mockupOrderNumber": {
+                        "type": "string",
+                        "example": "MCKP-1A2B3C4D"
+                      },
+                      "regenerateProductViewID": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "nullable": true,
+                        "description": "Omit to check status. A positive ID requests regeneration of that view."
+                      }
+                    },
+                    "required": [
+                      "CompanyName",
+                      "mockupOrderNumber"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/GetProductLineMockupRequestExternal": {
       "post": {
+        "description": "Each view in `productLine[].productLineMockupRequestOrderProduct[]` includes a `transactionID` for the render. It is `null` until a render is available.",
         "operationId": "ProductMockupRequestController_getProductLineMockupRequestExternal",
         "parameters": [],
         "responses": {
@@ -450,11 +759,84 @@
         "summary": "Create a product line mockup order",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "CompanyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "PONumber": {
+                        "type": "string",
+                        "example": "ACME-1042"
+                      },
+                      "ProductLineOrderArtDetails": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "ArtURL": {
+                              "type": "string",
+                              "format": "uri",
+                              "example": "https://cdn.example.com/logo.png"
+                            },
+                            "Instructions": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "ArtURL"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                      },
+                      "ProductLineIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^PDLN-[0-9A-F]{8}$",
+                          "example": "PDLN-1A2B3C4D"
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                      },
+                      "BaseColorIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        },
+                        "minItems": 0
+                      }
+                    },
+                    "required": [
+                      "CompanyName",
+                      "ProductLineOrderArtDetails",
+                      "ProductLineIds"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductMockupRequest/GetProductLineMockupRequestStatus": {
       "post": {
+        "description": "Each view in `productLine[].productLineMockupRequestOrderProduct[]` includes a `transactionID` for the render. It is `null` until a render is available.",
         "operationId": "ProductMockupRequestController_getProductLineMockupRequestStatus",
         "parameters": [],
         "responses": {
@@ -470,7 +852,40 @@
         "summary": "Get product line mockup order status",
         "tags": [
           "Legacy V1 - Product Mockup Request"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "CompanyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "ProductLineMockupOrderNumber": {
+                        "type": "string",
+                        "example": "GRPL-1A2B3C4D"
+                      }
+                    },
+                    "required": [
+                      "CompanyName",
+                      "ProductLineMockupOrderNumber"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/ProductLine/GetAllProductLines": {
@@ -479,7 +894,7 @@
         "parameters": [
           {
             "name": "customerName",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -508,7 +923,7 @@
         "parameters": [
           {
             "name": "customerName",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "type": "string"
@@ -545,10 +960,100 @@
             "bearer": []
           }
         ],
-        "summary": "Create a product line (new V1 endpoint)",
+        "summary": "Create a product line",
         "tags": [
           "Legacy V1 - Product Line"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "CompanyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "Title": {
+                        "type": "string"
+                      },
+                      "Description": {
+                        "type": "string"
+                      },
+                      "Category": {
+                        "type": "string"
+                      },
+                      "Tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 0,
+                        "maxItems": 50
+                      },
+                      "Public": {
+                        "type": "boolean"
+                      },
+                      "Products": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "ProductId": {
+                              "type": "string",
+                              "example": "TEE-100"
+                            },
+                            "SupplierId": {
+                              "type": "string",
+                              "example": "7"
+                            },
+                            "ColorIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "minItems": 0,
+                              "maxItems": 100
+                            },
+                            "ViewIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "example": 38
+                              },
+                              "minItems": 0,
+                              "maxItems": 100
+                            }
+                          },
+                          "required": [
+                            "ProductId"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                      }
+                    },
+                    "required": [
+                      "CompanyName",
+                      "Title",
+                      "Category",
+                      "Products"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/Product/CreateLocationAlias": {
@@ -568,7 +1073,55 @@
         "summary": "Create a location alias (legacy contract)",
         "tags": [
           "V1 · Location aliases (compat)"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "companyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "productViewId": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "example": 38
+                      },
+                      "locationId": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "isDefault": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "companyName",
+                      "productViewId",
+                      "locationId",
+                      "name"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/Product/UpdateLocationAlias": {
@@ -588,7 +1141,61 @@
         "summary": "Update location aliases (legacy contract)",
         "tags": [
           "V1 · Location aliases (compat)"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "companyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "alias": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 255
+                            },
+                            "isDefault": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                      }
+                    },
+                    "required": [
+                      "companyName",
+                      "alias"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/Product/DeleteLocationAlias": {
@@ -608,7 +1215,40 @@
         "summary": "Delete a location alias (legacy contract)",
         "tags": [
           "V1 · Location aliases (compat)"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tObject": {
+                    "type": "object",
+                    "properties": {
+                      "companyName": {
+                        "type": "string",
+                        "example": "Acme",
+                        "maxLength": 255
+                      },
+                      "id": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "companyName",
+                      "id"
+                    ]
+                  }
+                },
+                "required": [
+                  "tObject"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/Product/FetchAllLocationAlias": {
@@ -4044,11 +4684,4345 @@
           "v2 · Lifestyle"
         ]
       }
+    },
+    "/api/pdb/product/list": {
+      "get": {
+        "operationId": "pdb_product_list_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Search products",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "DistinctBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsDescending",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IsPubliclyAvailable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IgnoreIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "FilterIntValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deprecated": true
+            }
+          },
+          {
+            "name": "FilterValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "name": "SearchText",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "WithPrimary",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "CompanyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filters",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReturnAll",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/detailBySku": {
+      "get": {
+        "operationId": "pdb_product_detailBySku_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Find a product by SKU",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "supplierId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sku",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/findByProductPart": {
+      "get": {
+        "operationId": "pdb_product_findByProductPart_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Find a product by part",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "ProductPartId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "SupplierId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ExternalId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductsDetailsByPartIdList": {
+      "get": {
+        "operationId": "pdb_product_GetProductsDetailsByPartIdList_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Look up several product parts",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "ProductParts",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ProductDetailsByPartId"
+              }
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "DistinctBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsDescending",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IsPubliclyAvailable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IgnoreIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "FilterIntValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deprecated": true
+            }
+          },
+          {
+            "name": "FilterValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "name": "SearchText",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "WithPrimary",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "CompanyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filters",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReturnAll",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductsForProductLineCreation": {
+      "get": {
+        "operationId": "pdb_product_GetProductsForProductLineCreation_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Find products for a product line",
+        "description": "Requires `gxsio.catalog.read`. Use curl with `--request GET --json` to send a JSON body. Browsers cannot send a body with GET.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetExportProductsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductDetailsOnProductId": {
+      "get": {
+        "operationId": "pdb_product_GetProductDetailsOnProductId_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Get a product by ID",
+        "description": "Requires `gxsio.catalog.read`. Use curl with `--request GET --json` to send a JSON body. Browsers cannot send a body with GET.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetProductDetailsOnProductIdRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductDetailsOnProductIdList": {
+      "get": {
+        "operationId": "pdb_product_GetProductDetailsOnProductIdList_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Look up several product IDs",
+        "description": "Requires `gxsio.catalog.read`. Use curl with `--request GET --json` to send a JSON body. Browsers cannot send a body with GET.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetProductDetailsOnProductIDListRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductDetailsOnExternalIDList": {
+      "get": {
+        "operationId": "pdb_product_GetProductDetailsOnExternalIDList_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Look up external product IDs",
+        "description": "Requires `gxsio.catalog.read`. Use curl with `--request GET --json` to send a JSON body. Browsers cannot send a body with GET.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GetProductDetailsOnExternalIdListRequest"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductPartOnStyleNumber": {
+      "post": {
+        "operationId": "pdb_product_GetProductPartOnStyleNumber_post",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Find a part by style and color",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetProductPartByProductExternalIdRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/ProductPart/GetProductPartDetails": {
+      "post": {
+        "operationId": "pdb_ProductPart_GetProductPartDetails_post",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Get product part details",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductPartDetailsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetProductPartDetailsItemResponse"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetProductPartDetailsItemResponse"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GetProductPartDetailsItemResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/ourItems/list": {
+      "get": {
+        "operationId": "pdb_ourItems_list_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "List your organization's items",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/supplier/all": {
+      "get": {
+        "operationId": "pdb_supplier_all_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "List suppliers",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "DistinctBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsDescending",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IsPubliclyAvailable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IgnoreIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "FilterIntValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deprecated": true
+            }
+          },
+          {
+            "name": "FilterValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "name": "SearchText",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "WithPrimary",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "CompanyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filters",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReturnAll",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/supplier/publiclyAvailable": {
+      "get": {
+        "operationId": "pdb_supplier_publiclyAvailable_get",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "List public suppliers",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "DistinctBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsDescending",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IsPubliclyAvailable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IgnoreIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "FilterIntValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deprecated": true
+            }
+          },
+          {
+            "name": "FilterValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "name": "SearchText",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "WithPrimary",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "CompanyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filters",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReturnAll",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/create": {
+      "post": {
+        "operationId": "pdb_product_create_post",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Create a product",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCreateApiRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productRequest/Create": {
+      "post": {
+        "operationId": "pdb_productRequest_Create_post",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Submit a product request",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequestDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/company/toggleSupplier": {
+      "post": {
+        "operationId": "pdb_company_toggleSupplier_post",
+        "tags": [
+          "PDB · Products and suppliers"
+        ],
+        "summary": "Change supplier availability",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignSupplierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetMappedSupplierLocationsForProduct": {
+      "get": {
+        "operationId": "pdb_product_GetMappedSupplierLocationsForProduct_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Find mapped supplier locations",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "sku",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "supplierId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/ProductView/GetProductViews": {
+      "get": {
+        "operationId": "pdb_ProductView_GetProductViews_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "List product views",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "ExternalId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SupplierId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Code",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ProductViewCategoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productView/Locations": {
+      "get": {
+        "operationId": "pdb_productView_Locations_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "List locations on a view",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "productViewId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/LocationMap/GetListOfMapsByProductId": {
+      "get": {
+        "operationId": "pdb_LocationMap_GetListOfMapsByProductId_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "List maps for a product",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/LocationMap/GetListOfLocationsByMapID": {
+      "get": {
+        "operationId": "pdb_LocationMap_GetListOfLocationsByMapID_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "List locations on a map",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "mapId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductMapStatusOnImageURL": {
+      "get": {
+        "operationId": "pdb_product_GetProductMapStatusOnImageURL_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Check map status by image URL",
+        "description": "Requires `gxsio.catalog.read`. Use curl with `--request GET --json` to send a JSON body. Browsers cannot send a body with GET.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetProductMapStatusOnImageURLRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/product/GetProductDetailsOnMapId": {
+      "get": {
+        "operationId": "pdb_product_GetProductDetailsOnMapId_get",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Find a product by map ID",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "mapId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productView/addLocations": {
+      "post": {
+        "operationId": "pdb_productView_addLocations_post",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Add locations to a view",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLocationsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/v2/productView/generateAndSave": {
+      "post": {
+        "operationId": "pdb_v2_productView_generateAndSave_post",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Generate and save a preview",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateAndSavePreviewRequestV2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/v2/productViewPremium/runGenerating": {
+      "post": {
+        "operationId": "pdb_v2_productViewPremium_runGenerating_post",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Start a Premium render",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateAndSavePreviewRequestV2"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/v2/productViewPremium/check": {
+      "post": {
+        "operationId": "pdb_v2_productViewPremium_check_post",
+        "tags": [
+          "PDB · Views and locations"
+        ],
+        "summary": "Check a Premium render",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PremiumCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/color/GetAllBaseColors": {
+      "get": {
+        "operationId": "pdb_color_GetAllBaseColors_get",
+        "tags": [
+          "PDB · Colors"
+        ],
+        "summary": "List base colors",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/colorLibrary/all": {
+      "get": {
+        "operationId": "pdb_colorLibrary_all_get",
+        "tags": [
+          "PDB · Colors"
+        ],
+        "summary": "Find color libraries",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "Title",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "name": "Description",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/colors/getByLibrary": {
+      "post": {
+        "operationId": "pdb_colors_getByLibrary_post",
+        "tags": [
+          "PDB · Colors"
+        ],
+        "summary": "List colors by library",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetByLibraryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/colors/getByName": {
+      "get": {
+        "operationId": "pdb_colors_getByName_get",
+        "tags": [
+          "PDB · Colors"
+        ],
+        "summary": "Find a swatch by name",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "ColorLibrary",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ColorSwatch",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/substitutionLibrary/colorSwatches": {
+      "post": {
+        "operationId": "pdb_substitutionLibrary_colorSwatches_post",
+        "tags": [
+          "PDB · Colors"
+        ],
+        "summary": "Find substitute colors",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColorSwatchesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productView/GetProductsTemplateRequestListView": {
+      "get": {
+        "operationId": "pdb_productView_GetProductsTemplateRequestListView_get",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Search template requests with GET",
+        "description": "Requires `gxsio.catalog.read`. Use POST on this same path to send JSON from the playground.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateRequestListView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "pdb_productView_GetProductsTemplateRequestListView_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Search template requests with POST",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateRequestListView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productView/GetArtworkOrderDetailsOnViewId": {
+      "get": {
+        "operationId": "pdb_productView_GetArtworkOrderDetailsOnViewId_get",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Get artwork order details with GET",
+        "description": "Requires `gxsio.catalog.read`. Use POST on this same path to send JSON from the playground.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetArtworkOrderDetailsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "pdb_productView_GetArtworkOrderDetailsOnViewId_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Get artwork order details with POST",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetArtworkOrderDetailsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productView/SaveTemplateRequest": {
+      "post": {
+        "operationId": "pdb_productView_SaveTemplateRequest_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Request a template",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTemplateRequestToViewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/productView/saveTemplateOrderStatus": {
+      "post": {
+        "operationId": "pdb_productView_saveTemplateOrderStatus_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Update a template order",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTemplateOrderStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/VirtualProofsFile/templates": {
+      "get": {
+        "operationId": "pdb_VirtualProofsFile_templates_get",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Find proof templates",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "ProductName",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ExternalId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "DistinctBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "SortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "IsDescending",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IsPubliclyAvailable",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "IgnoreIds",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "name": "FilterIntValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deprecated": true
+            }
+          },
+          {
+            "name": "FilterValues",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "name": "SearchText",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "WithPrimary",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "CompanyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Context",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "filters",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReturnAll",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/VirtualProofsFile/TemplateInfo": {
+      "post": {
+        "operationId": "pdb_VirtualProofsFile_TemplateInfo_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Get proof template details",
+        "description": "Requires `gxsio.catalog.read`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateInfoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/VirtualProofsFile/GenerateTemplate": {
+      "post": {
+        "operationId": "pdb_VirtualProofsFile_GenerateTemplate_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Generate a proof",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateTemplateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/pdb/VirtualProofsFile/GenerateBatchTemplates": {
+      "post": {
+        "operationId": "pdb_VirtualProofsFile_GenerateBatchTemplates_post",
+        "tags": [
+          "PDB · Templates and artwork"
+        ],
+        "summary": "Generate a batch of proofs",
+        "description": "Requires `gxsio.pdb.write`.",
+        "parameters": [
+          {
+            "name": "api-version",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateBatchTemplatesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/CatalogError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/CatalogError401"
+          },
+          "403": {
+            "$ref": "#/components/responses/CatalogError403"
+          },
+          "404": {
+            "$ref": "#/components/responses/CatalogError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/CatalogError405"
+          },
+          "409": {
+            "$ref": "#/components/responses/CatalogError409"
+          },
+          "410": {
+            "$ref": "#/components/responses/CatalogError410"
+          },
+          "413": {
+            "$ref": "#/components/responses/CatalogError413"
+          },
+          "415": {
+            "$ref": "#/components/responses/CatalogError415"
+          },
+          "422": {
+            "$ref": "#/components/responses/CatalogError422"
+          },
+          "429": {
+            "$ref": "#/components/responses/CatalogError429"
+          },
+          "500": {
+            "$ref": "#/components/responses/CatalogError500"
+          },
+          "502": {
+            "$ref": "#/components/responses/CatalogError502"
+          },
+          "503": {
+            "$ref": "#/components/responses/CatalogError503"
+          },
+          "default": {
+            "$ref": "#/components/responses/CatalogErrordefault"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
     }
   },
   "info": {
-    "title": "gxsio-api",
-    "description": "GraphXServer.io public API. V1 preserves PascalCase paths and the legacy tObject envelope for successful responses. Errors use Problem Details (RFC 9457, `application/problem+json`) with the corresponding HTTP status.",
+    "title": "GraphxServer.io API",
+    "description": "GraphxServer.io public API. V1 product and mockup operations preserve PascalCase paths and the legacy tObject envelope for successful responses. Errors use Problem Details (RFC 9457, `application/problem+json`) with the corresponding HTTP status.",
     "version": "1.0",
     "contact": {}
   },
@@ -4058,15 +9032,16 @@
       "description": "Health check endpoints"
     },
     {
-      "name": "Metrics",
-      "description": "Metrics endpoints"
-    },
-    {
       "name": "Legacy V1",
       "description": "Legacy public API contract"
     }
   ],
-  "servers": [],
+  "servers": [
+    {
+      "url": "https://beta.api.graphxserver.io",
+      "description": "Production"
+    }
+  ],
   "components": {
     "securitySchemes": {
       "bearer": {
@@ -4090,11 +9065,7 @@
             ]
           },
           "checks": {
-            "type": "object",
-            "example": {
-              "db": "connected",
-              "redis": "connected"
-            }
+            "type": "object"
           },
           "uptime": {
             "type": "string",
@@ -4446,6 +9417,1673 @@
         "required": [
           "data"
         ]
+      },
+      "ProductDetailsByPartId": {
+        "type": "object",
+        "properties": {
+          "partId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "viewId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetExportProductsRequest": {
+        "type": "object",
+        "properties": {
+          "distinctBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "isDescending": {
+            "type": "boolean"
+          },
+          "isPubliclyAvailable": {
+            "type": "boolean"
+          },
+          "ignoreIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "filterIntValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "nullable": true,
+            "deprecated": true
+          },
+          "filterValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "searchText": {
+            "type": "string",
+            "nullable": true
+          },
+          "withPrimary": {
+            "type": "boolean"
+          },
+          "companyId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "context": {
+            "type": "string",
+            "nullable": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "filtersString": {
+            "type": "string",
+            "nullable": true
+          },
+          "returnAll": {
+            "type": "boolean"
+          },
+          "currentPage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetProductDetailsOnProductIdRequest": {
+        "required": [
+          "productId"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetProductDetailsOnProductIDListRequest": {
+        "required": [
+          "productIds"
+        ],
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "onlyApproved": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetProductDetailsOnExternalIdListRequest": {
+        "required": [
+          "supplierId"
+        ],
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "viewId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "mapId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "supplierId": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetProductPartByProductExternalIdRequest": {
+        "required": [
+          "styleNumber",
+          "supplierColor"
+        ],
+        "type": "object",
+        "properties": {
+          "styleNumber": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "supplierId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "supplierColor": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "supplierApparelSize": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductPartDetailsRequest": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetProductPartDetailsItemResponse": {
+        "type": "object",
+        "properties": {
+          "productPartId": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductDetails": {
+        "type": "object",
+        "properties": {
+          "externalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "supplierId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "productColorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "productImage": {
+            "type": "string",
+            "nullable": true
+          },
+          "productTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "productLocations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductCreateApiTObject": {
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "productDetails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetails"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductCreateApiRequest": {
+        "type": "object",
+        "properties": {
+          "tObject": {
+            "$ref": "#/components/schemas/ProductCreateApiTObject"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductCreateRequestLocationDTO": {
+        "type": "object",
+        "properties": {
+          "orderSkuDecorationId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "locationName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductCreateRequestDTO": {
+        "type": "object",
+        "properties": {
+          "orderSKUID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "externalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "supplierId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "locationDetails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCreateRequestLocationDTO"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderRequestDTO": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "companyId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCreateRequestDTO"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AssignSupplierRequest": {
+        "required": [
+          "supplierId"
+        ],
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetProductMapStatusOnImageURLRequest": {
+        "required": [
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "colorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "supplier": {
+            "type": "string",
+            "nullable": true
+          },
+          "classTypeName": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductStyleDetail": {
+        "type": "object",
+        "properties": {
+          "styleNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "productViewId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productLocations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AddLocationsTObjectEntity": {
+        "type": "object",
+        "properties": {
+          "productStyleDetails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductStyleDetail"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AddLocationsRequest": {
+        "type": "object",
+        "properties": {
+          "tObject": {
+            "$ref": "#/components/schemas/AddLocationsTObjectEntity"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WarpEffectEnum": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "LocationDataEffects": {
+        "type": "object",
+        "properties": {
+          "removeBackground": {
+            "type": "boolean"
+          },
+          "removeWhiteBackground": {
+            "type": "boolean"
+          },
+          "removeAllWhite": {
+            "type": "boolean"
+          },
+          "embroidery": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocationGridLines": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "boolean"
+          },
+          "top": {
+            "type": "boolean"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "bottom": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LocationData": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "widthInc": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightInc": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "imageWidthInc": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "imageHeightInc": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "trueSize": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "leftPosition": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "topPosition": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "angle": {
+            "type": "number",
+            "format": "float",
+            "nullable": true
+          },
+          "skewX": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "skewY": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "distortionLeft": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "distortionTop": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "distortionRight": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "distortionBottom": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "warpEffect": {
+            "$ref": "#/components/schemas/WarpEffectEnum"
+          },
+          "warpEffectPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "widthPx": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightPx": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "centerPointX": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "centerPointY": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "effects": {
+            "$ref": "#/components/schemas/LocationDataEffects"
+          },
+          "gridLines": {
+            "$ref": "#/components/schemas/LocationGridLines"
+          },
+          "supplierDecorationId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "baseDecorationId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "decorationName": {
+            "type": "string",
+            "nullable": true
+          },
+          "drawSmartBackground": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "backgroundColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "artRotation": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "backgroundImage": {
+            "type": "string",
+            "nullable": true
+          },
+          "artworkProcessed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PdfPageSize": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number",
+            "format": "double"
+          },
+          "height": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageSize": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        }
+      },
+      "BoundingBoxSettings": {
+        "type": "object",
+        "properties": {
+          "strokeWidth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "fontSize": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "fontStyle": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "backgroundColor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlexMetadata": {
+        "type": "object",
+        "properties": {
+          "show": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RequestMetadata": {
+        "type": "object",
+        "properties": {
+          "flex": {
+            "$ref": "#/components/schemas/FlexMetadata"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenerateAndSavePreviewRequestV2": {
+        "type": "object",
+        "properties": {
+          "productViewId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "customProductViewImage": {
+            "type": "string",
+            "nullable": true
+          },
+          "customProductViewName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isCustom": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "mapId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "supplierLoc": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "baseLoc": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "pvLocId": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "clonedPvLocId": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "pvLocDecId": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "clonedPvLocDecId": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "customLocations": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LocationData"
+            },
+            "nullable": true
+          },
+          "autoRemoveBackgroundFromArt": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "outputFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "pdfPageSize": {
+            "$ref": "#/components/schemas/PdfPageSize"
+          },
+          "pageSize": {
+            "$ref": "#/components/schemas/PageSize"
+          },
+          "transactionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "showBoundingBox": {
+            "type": "boolean"
+          },
+          "boundingBoxLayersOnly": {
+            "type": "boolean"
+          },
+          "renderBoundingBoxRectangle": {
+            "type": "boolean"
+          },
+          "boundingBoxSettings": {
+            "$ref": "#/components/schemas/BoundingBoxSettings"
+          },
+          "upscaleTo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "measurementFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/RequestMetadata"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "generateThumbnails": {
+            "type": "boolean"
+          },
+          "psdFileId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PremiumCheckRequest": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetByLibraryRequest": {
+        "type": "object",
+        "properties": {
+          "currentPage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "distinctBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "isDescending": {
+            "type": "boolean"
+          },
+          "isPubliclyAvailable": {
+            "type": "boolean"
+          },
+          "ignoreIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "filterIntValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "nullable": true,
+            "deprecated": true
+          },
+          "filterValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "searchText": {
+            "type": "string",
+            "nullable": true
+          },
+          "withPrimary": {
+            "type": "boolean"
+          },
+          "companyId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "context": {
+            "type": "string",
+            "nullable": true
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "filtersString": {
+            "type": "string",
+            "nullable": true
+          },
+          "returnAll": {
+            "type": "boolean"
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "colorIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ColorSwatchesRequest": {
+        "required": [
+          "sourceColor",
+          "sourceColorLibrary"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceColorLibrary": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceColor": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "targetColorLibraries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateRequestListView": {
+        "type": "object",
+        "properties": {
+          "distinctBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "isDescending": {
+            "type": "boolean"
+          },
+          "isPubliclyAvailable": {
+            "type": "boolean"
+          },
+          "ignoreIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          },
+          "filterIntValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "nullable": true,
+            "deprecated": true
+          },
+          "filterValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "nullable": true
+          },
+          "searchText": {
+            "type": "string",
+            "nullable": true
+          },
+          "withPrimary": {
+            "type": "boolean"
+          },
+          "companyId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "context": {
+            "type": "string",
+            "nullable": true
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "filtersString": {
+            "type": "string",
+            "nullable": true
+          },
+          "returnAll": {
+            "type": "boolean"
+          },
+          "currentPage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GetArtworkOrderDetailsRequest": {
+        "type": "object",
+        "properties": {
+          "productViewId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "mapId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveTemplateRequestToViewRequest": {
+        "required": [
+          "productViewId"
+        ],
+        "type": "object",
+        "properties": {
+          "productViewId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveTemplateOrderStatusRequest": {
+        "required": [
+          "internalUniqueOrderID",
+          "orderReferenceNumber",
+          "orderStatus",
+          "productViewId"
+        ],
+        "type": "object",
+        "properties": {
+          "productViewId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderReferenceNumber": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "internalUniqueOrderID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderStatus": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TemplateInfoRequest": {
+        "required": [
+          "inddTemplateId"
+        ],
+        "type": "object",
+        "properties": {
+          "inddTemplateId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OutputFormatsObject": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "options": {
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OutputType": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "TemplateField": {},
+      "GenerateTemplateRequest": {
+        "type": "object",
+        "properties": {
+          "outputFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "outputFormatsObject": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputFormatsObject"
+            },
+            "nullable": true
+          },
+          "inddTemplateId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "outputAs": {
+            "$ref": "#/components/schemas/OutputType"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateField"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "BatchItem": {
+        "required": [
+          "fields",
+          "fileName"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateField"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "GenerateBatchTemplatesRequest": {
+        "type": "object",
+        "properties": {
+          "outputFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "outputFormatsObject": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutputFormatsObject"
+            },
+            "nullable": true
+          },
+          "inddTemplateId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "outputAs": {
+            "$ref": "#/components/schemas/OutputType"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "batchItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchItem"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CatalogProblem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "requiredPermission": {
+            "type": "string",
+            "description": "Additional permission needed for this resource, when available."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ArtworkEffects": {
+        "type": "object",
+        "properties": {
+          "embroidery": {
+            "type": "boolean"
+          },
+          "removeBackground": {
+            "type": "boolean"
+          },
+          "removeAllWhite": {
+            "type": "boolean"
+          },
+          "removeWhiteBackground": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GridLines": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "boolean"
+          },
+          "top": {
+            "type": "boolean"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "bottom": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "left",
+          "top",
+          "right",
+          "bottom"
+        ]
+      },
+      "SingleViewLocation": {
+        "type": "object",
+        "properties": {
+          "LocationName": {
+            "type": "string",
+            "example": "Full Front"
+          },
+          "artURL": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://cdn.example.com/logo.png"
+          },
+          "decorationMethod": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decoration method available for this location."
+          },
+          "heightInc": {
+            "type": "number"
+          },
+          "widthInc": {
+            "type": "number"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/ArtworkEffects"
+          },
+          "gridLines": {
+            "$ref": "#/components/schemas/GridLines"
+          },
+          "drawSmartBackground": {
+            "type": "boolean"
+          },
+          "backgroundColor": {
+            "type": "string",
+            "example": "#ffffff"
+          },
+          "instructions": {
+            "type": "string",
+            "deprecated": true
+          }
+        },
+        "required": [
+          "LocationName",
+          "artURL"
+        ]
+      },
+      "SingleViewProduct": {
+        "type": "object",
+        "properties": {
+          "ProductPartId": {
+            "type": "string",
+            "example": "TEE-100-WH"
+          },
+          "supplierId": {
+            "type": "string",
+            "example": "7"
+          },
+          "ProductViewId": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 38
+          },
+          "mockupRequestOrderProductLocation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingleViewLocation"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "ProductPartId",
+          "supplierId",
+          "mockupRequestOrderProductLocation"
+        ]
+      },
+      "MultiViewLocation": {
+        "type": "object",
+        "properties": {
+          "locationName": {
+            "type": "string",
+            "example": "Full Front"
+          },
+          "artURL": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://cdn.example.com/logo.png"
+          },
+          "decorationMethod": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decoration method available for this location."
+          },
+          "heightInc": {
+            "type": "number"
+          },
+          "widthInc": {
+            "type": "number"
+          },
+          "effects": {
+            "$ref": "#/components/schemas/ArtworkEffects"
+          },
+          "gridLines": {
+            "$ref": "#/components/schemas/GridLines"
+          },
+          "drawSmartBackground": {
+            "type": "boolean"
+          },
+          "backgroundColor": {
+            "type": "string",
+            "example": "#ffffff"
+          },
+          "instructions": {
+            "type": "string",
+            "deprecated": true
+          }
+        },
+        "required": [
+          "locationName",
+          "artURL"
+        ]
+      },
+      "MockupView": {
+        "type": "object",
+        "properties": {
+          "productViewID": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 38
+          },
+          "mockupRequestOrderProductViewLocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MultiViewLocation"
+            },
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "productViewID",
+          "mockupRequestOrderProductViewLocations"
+        ]
+      },
+      "MultiViewProduct": {
+        "type": "object",
+        "properties": {
+          "productPartID": {
+            "type": "string",
+            "example": "TEE-100-WH"
+          },
+          "supplierID": {
+            "type": "integer",
+            "example": 7
+          },
+          "mockupRequestOrderProductViews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MockupView"
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "productPartID",
+          "supplierID",
+          "mockupRequestOrderProductViews"
+        ]
+      }
+    },
+    "responses": {
+      "CatalogError400": {
+        "description": "Malformed request",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError401": {
+        "description": "Authentication required",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError403": {
+        "description": "Check the key's permissions and access to this resource",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError404": {
+        "description": "Resource not found",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError405": {
+        "description": "Method not allowed",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError409": {
+        "description": "Request conflicts with the current state of the resource",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError410": {
+        "description": "Resource no longer available",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError413": {
+        "description": "Payload too large",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError415": {
+        "description": "Unsupported media type",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError422": {
+        "description": "Check the request fields and identifiers",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError429": {
+        "description": "Too many requests",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError500": {
+        "description": "The API could not complete the request",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError502": {
+        "description": "The API could not retrieve the requested result",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogError503": {
+        "description": "Service temporarily unavailable",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
+      },
+      "CatalogErrordefault": {
+        "description": "Other request error",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogProblem"
+            }
+          }
+        }
       }
     }
   }

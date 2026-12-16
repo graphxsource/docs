@@ -27,7 +27,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/v2/lifestyle/generate","method":"post"},{"path":"/v2/lifestyle/generations/{generationId}","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/v2/lifestyle/generate","method":"post"},{"path":"/v2/lifestyle/generations/{generationId}","method":"get"}]} showTitle showDescription />
     </>
   );
 }

@@ -1,11 +1,18 @@
-import { ArrowRight, BookOpen, Braces, KeyRound } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Braces,
+  Image,
+  KeyRound,
+  PackageSearch,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "GraphxServer.io documentation",
   description:
-    "API keys and API reference for GraphxServer.io integrations.",
+    "API keys, product catalog, mockups, and API reference for GraphxServer.io integrations.",
 };
 
 const sections = [
@@ -16,6 +23,22 @@ const sections = [
     href: "/docs/api-keys",
     linkLabel: "Manage API keys",
     icon: KeyRound,
+  },
+  {
+    title: "Product catalog (PDB)",
+    description:
+      "Find products and suppliers, match colors, and work with printable locations and proof templates.",
+    href: "/docs/api/pdb",
+    linkLabel: "Explore the catalog",
+    icon: PackageSearch,
+  },
+  {
+    title: "Create a mockup",
+    description:
+      "Find a product, choose a view, place your artwork, and retrieve the finished image.",
+    href: "/docs/mockups",
+    linkLabel: "Follow the guide",
+    icon: Image,
   },
   {
     title: "API reference",
@@ -34,9 +57,14 @@ const startingPoints = [
     href: "/docs/api-keys/use-an-api-key",
   },
   {
-    label: "Work with products and mockups",
-    detail: "V1 API reference",
-    href: "/docs/api/v1/product-mockup-requests",
+    label: "Find a product by SKU",
+    detail: "Product catalog (PDB)",
+    href: "/docs/api/pdb#find-a-product",
+  },
+  {
+    label: "Create and track a mockup",
+    detail: "Step-by-step guide",
+    href: "/docs/mockups",
   },
 ];
 
@@ -63,8 +91,8 @@ export default function HomePage() {
               Build with GraphxServer.io.
             </h1>
             <p className="mt-6 max-w-2xl text-pretty text-fd-muted-foreground text-lg leading-8">
-              Create API keys and explore the GraphxServer.io API. Start with
-              the guide that matches your integration.
+              Connect to the product catalog, place artwork on a product, and
+              retrieve your finished mockup.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -94,7 +122,7 @@ export default function HomePage() {
           </h2>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {sections.map((section) => {
             const Icon = section.icon;
 

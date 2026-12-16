@@ -1,0 +1,134 @@
+---
+title: Product catalog (PDB)
+description: Look up products, suppliers, printable areas, colors, and templates with an organization API key.
+---
+
+Use the Product Database (PDB) API to find a supplier's product, check where artwork can go, or generate a proof. Start with an [organization API key](/docs/api-keys/use-an-api-key).
+
+The production catalog URL is `https://beta.api.graphxserver.io/api/pdb`. Append the paths below with the capitalization shown. Select a path to see the request parameters and JSON schema.
+
+## Access
+
+| Access | Required permission |
+| --- | --- |
+| Read | `gxsio.catalog.read` |
+| Write | `gxsio.pdb.write` |
+
+Access to a specific resource also depends on your organization's permissions. Some read operations use POST for complex search criteria. Use the access column to check which permission you need. If you get a `403`, check the response for `requiredPermission` and confirm your access with your organization administrator.
+
+<Callout type="warn" title="Write requests affect production">
+Review the organization, product, and supplier before submitting a write request. The examples on this page only read data.
+</Callout>
+
+## Find a product
+
+Run the examples in order in the same shell. The first request lists up to ten products. In the second request, replace `7` and `TEE-100` with the supplier ID and SKU you want to look up.
+
+```bash
+catalog='https://beta.api.graphxserver.io/api/pdb'
+curl --fail-with-body --get "$catalog/product/list" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --data-urlencode 'page=1' --data-urlencode 'limit=10'
+
+curl --fail-with-body --get "$catalog/product/detailBySku" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --data-urlencode 'supplierId=7' --data-urlencode 'sku=TEE-100'
+```
+
+Use `tObject` only when it appears in the request schema. For example, a part lookup accepts a JSON object with an `externalId` field.
+
+```bash
+curl --fail-with-body "$catalog/ProductPart/GetProductPartDetails" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --json '{"externalId":"TEE-100-WH"}'
+```
+
+The part lookup returns a JSON array. For example, a white shirt might have this part ID and color.
+
+```json
+[
+  { "productPartId": "TEE-100-WH", "color": "White" }
+]
+```
+
+## Products and suppliers
+
+| Method | Path after `/api/pdb/` | Access | Use |
+| --- | --- | --- | --- |
+| GET | [`product/list`](/docs/api/pdb/products-and-suppliers#search-products) | Read | Search and paginate products with `page`, `limit`, and `filters`. |
+| GET | [`product/detailBySku`](/docs/api/pdb/products-and-suppliers#find-a-product-by-sku) | Read | Look up a SKU for a supplier. |
+| GET | [`product/findByProductPart`](/docs/api/pdb/products-and-suppliers#find-a-product-by-part) | Read | Find a product by `ProductPartId`, `SupplierId`, or `ExternalId`. |
+| GET | [`product/GetProductsDetailsByPartIdList`](/docs/api/pdb/products-and-suppliers#look-up-several-product-parts) | Read | Retrieve details for several parts using `ProductParts`. |
+| GET | [`product/GetProductsForProductLineCreation`](/docs/api/pdb/products-and-suppliers#find-products-for-a-product-line) | Read | List candidates for a product line. Send JSON filters. |
+| GET | [`product/GetProductDetailsOnProductId`](/docs/api/pdb/products-and-suppliers#get-a-product-by-id) | Read | Send a JSON body with `productId`. |
+| GET | [`product/GetProductDetailsOnProductIdList`](/docs/api/pdb/products-and-suppliers#look-up-several-product-ids) | Read | Send a JSON body with `productIds`. |
+| GET | [`product/GetProductDetailsOnExternalIDList`](/docs/api/pdb/products-and-suppliers#look-up-external-product-ids) | Read | Send a JSON array of objects with `externalId` and `supplierId`. |
+| POST | [`product/GetProductPartOnStyleNumber`](/docs/api/pdb/products-and-suppliers#find-a-part-by-style-and-color) | Read | Find a part by `styleNumber` and `supplierColor`. |
+| POST | [`ProductPart/GetProductPartDetails`](/docs/api/pdb/products-and-suppliers#get-product-part-details) | Read | Look up an external part ID. |
+| GET | [`ourItems/list`](/docs/api/pdb/products-and-suppliers#list-your-organizations-items) | Read | List your organization's items. |
+| GET | [`supplier/all`](/docs/api/pdb/products-and-suppliers#list-suppliers) | Read | List suppliers available to the organization. |
+| GET | [`supplier/publiclyAvailable`](/docs/api/pdb/products-and-suppliers#list-public-suppliers) | Read | List publicly available suppliers. |
+| POST | [`product/create`](/docs/api/pdb/products-and-suppliers#create-a-product) | Write | Create a product. |
+| POST | [`productRequest/Create`](/docs/api/pdb/products-and-suppliers#submit-a-product-request) | Write | Submit a product request. |
+| POST | [`company/toggleSupplier`](/docs/api/pdb/products-and-suppliers#change-supplier-availability) | Write | Change a supplier's availability using `supplierId`. |
+
+## Views and locations
+
+| Method | Path after `/api/pdb/` | Access | Use |
+| --- | --- | --- | --- |
+| GET | [`product/GetMappedSupplierLocationsForProduct`](/docs/api/pdb/views-and-locations#find-mapped-supplier-locations) | Read | Find locations by `sku` and `supplierId`. |
+| GET | [`ProductView/GetProductViews`](/docs/api/pdb/views-and-locations#list-product-views) | Read | Find views by `ExternalId` and `SupplierId`. |
+| GET | [`productView/Locations`](/docs/api/pdb/views-and-locations#list-locations-on-a-view) | Read | List locations for a `productViewId`. |
+| GET | [`LocationMap/GetListOfMapsByProductId`](/docs/api/pdb/views-and-locations#list-maps-for-a-product) | Read | List maps for a `productId`. |
+| GET | [`LocationMap/GetListOfLocationsByMapID`](/docs/api/pdb/views-and-locations#list-locations-on-a-map) | Read | List locations for a `mapId`. |
+| GET | [`product/GetProductMapStatusOnImageURL`](/docs/api/pdb/views-and-locations#check-map-status-by-image-url) | Read | Send a JSON body with `imageUrl` to check map status. |
+| GET | [`product/GetProductDetailsOnMapId`](/docs/api/pdb/views-and-locations#find-a-product-by-map-id) | Read | Look up a product by `mapId`. |
+| POST | [`productView/addLocations`](/docs/api/pdb/views-and-locations#add-locations-to-a-view) | Write | Add locations to a view. |
+| POST | [`v2/productView/generateAndSave`](/docs/api/pdb/views-and-locations#generate-and-save-a-preview) | Write | Generate and save a preview. |
+| POST | [`v2/productViewPremium/runGenerating`](/docs/api/pdb/views-and-locations#start-a-premium-render) | Write | Start a Premium render. |
+| POST | [`v2/productViewPremium/check`](/docs/api/pdb/views-and-locations#check-a-premium-render) | Read | Check a Premium render by `id`. |
+
+## Colors
+
+Look up a named swatch with both `ColorLibrary` and `ColorSwatch`. To find substitutes, send the source library and color as JSON. Optionally limit the search to an array of target libraries. Replace the example names with values from your catalog.
+
+```bash
+curl --fail-with-body --get "$catalog/colors/getByName" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --data-urlencode 'ColorLibrary=Apparel' --data-urlencode 'ColorSwatch=Navy'
+
+curl --fail-with-body "$catalog/substitutionLibrary/colorSwatches" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --json '{"sourceColorLibrary":"Apparel","sourceColor":"Navy","targetColorLibraries":["Thread"]}'
+```
+
+| Method | Path after `/api/pdb/` | Access | Use |
+| --- | --- | --- | --- |
+| GET | [`color/GetAllBaseColors`](/docs/api/pdb/colors#list-base-colors) | Read | List base colors. |
+| GET | [`colorLibrary/all`](/docs/api/pdb/colors#find-color-libraries) | Read | Find libraries by `Title` or `Description`. |
+| POST | [`colors/getByLibrary`](/docs/api/pdb/colors#list-colors-by-library) | Read | Retrieve colors from selected libraries. |
+| GET | [`colors/getByName`](/docs/api/pdb/colors#find-a-swatch-by-name) | Read | Find a swatch by library and name. |
+| POST | [`substitutionLibrary/colorSwatches`](/docs/api/pdb/colors#find-substitute-colors) | Read | Find substitute colors across libraries. |
+
+## Templates and artwork
+
+| Method | Path after `/api/pdb/` | Access | Use |
+| --- | --- | --- | --- |
+| [GET](/docs/api/pdb/templates-and-artwork#search-template-requests-with-get) or [POST](/docs/api/pdb/templates-and-artwork#search-template-requests-with-post) | `productView/GetProductsTemplateRequestListView` | Read | Search template requests with a JSON body. |
+| [GET](/docs/api/pdb/templates-and-artwork#get-artwork-order-details-with-get) or [POST](/docs/api/pdb/templates-and-artwork#get-artwork-order-details-with-post) | `productView/GetArtworkOrderDetailsOnViewId` | Read | Send a JSON body with `productViewId` or `mapId`. |
+| POST | [`productView/SaveTemplateRequest`](/docs/api/pdb/templates-and-artwork#request-a-template) | Write | Request a template for a `productViewId`. |
+| POST | [`productView/saveTemplateOrderStatus`](/docs/api/pdb/templates-and-artwork#update-a-template-order) | Write | Update the status of a template order. |
+| GET | [`VirtualProofsFile/templates`](/docs/api/pdb/templates-and-artwork#find-proof-templates) | Read | Find templates by `ProductName` or `ExternalId`. |
+| POST | [`VirtualProofsFile/TemplateInfo`](/docs/api/pdb/templates-and-artwork#get-proof-template-details) | Read | Retrieve details by `inddTemplateId`. |
+| POST | [`VirtualProofsFile/GenerateTemplate`](/docs/api/pdb/templates-and-artwork#generate-a-proof) | Write | Generate a proof from one template. |
+| POST | [`VirtualProofsFile/GenerateBatchTemplates`](/docs/api/pdb/templates-and-artwork#generate-a-batch-of-proofs) | Write | Generate proofs in a batch. |
+
+## GET requests with JSON bodies
+
+Browsers cannot send a body with GET. Use POST in the playground for [template searches](/docs/api/pdb/templates-and-artwork#search-template-requests-with-post) and [artwork order details](/docs/api/pdb/templates-and-artwork#get-artwork-order-details-with-post). For GET-only routes that take JSON, use a server-side client that supports GET bodies and check that your proxy preserves them.
+
+```bash
+curl --fail-with-body --request GET "$catalog/product/GetProductDetailsOnProductId" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --json '{"productId":123}'
+```

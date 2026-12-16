@@ -1,8 +1,8 @@
 {
-  "/paths/~1health/get/description": "Detailed status for each dependency",
-  "/paths/~1health/get/responses/503/description": "Postgres or Redis is unavailable",
+  "/paths/~1health/get/description": "Check the overall status of the API",
+  "/paths/~1health/get/responses/503/description": "The API is temporarily unavailable",
   "/paths/~1health~1ready/get/description": "Whether the service is ready to handle traffic",
-  "/paths/~1health~1ready/get/responses/503/description": "Postgres or Redis is unavailable",
+  "/paths/~1health~1ready/get/responses/503/description": "The API is temporarily unavailable",
   "/paths/~1health~1live/get/description": "Checks whether the process is alive without checking dependencies",
   "/paths/~1api~1Security~1GetGraphXServerAPIToken/post/parameters/0/description": "Ignored",
   "/paths/~1api~1Security~1GetGraphXServerAPIToken/post/parameters/1/description": "Ignored for authentication",
@@ -12,7 +12,7 @@
   "/paths/~1api~1ProductMockupRequest~1GetProductPartsByProductID/post/summary": "Get product parts",
   "/paths/~1api~1ProductMockupRequest~1GetProductPartDetails/get/summary": "Get product part details",
   "/paths/~1api~1ProductMockupRequest~1GetProductViews/get/summary": "Get product part views",
-  "/paths/~1api~1ProductMockupRequest~1GetProductViewSpecs/post/summary": "Get geometry for the requested views",
+  "/paths/~1api~1ProductMockupRequest~1GetProductViewSpecs/post/summary": "Get images for the requested views",
   "/paths/~1api~1ProductMockupRequest~1GetMappedSupplierLocationsForProduct/get/summary": "Get supplier locations mapped to each view",
   "/paths/~1api~1ProductMockupRequest~1GetSuppliersForCompany/get/summary": "Get available suppliers for the company",
   "/paths/~1api~1ProductMockupRequest~1GetProductMockupRequestExternal/post/summary": "Create a single-view mockup order",
@@ -23,7 +23,7 @@
   "/paths/~1api~1ProductMockupRequest~1GetProductLineMockupRequestStatus/post/summary": "Get product line mockup order status",
   "/paths/~1api~1ProductLine~1GetAllProductLines/get/summary": "Get customer product lines",
   "/paths/~1api~1ProductLine~1GetAllProductColors/get/summary": "Get available base colors",
-  "/paths/~1api~1ProductLine~1create/post/summary": "Create a product line (new V1 endpoint)",
+  "/paths/~1api~1ProductLine~1create/post/summary": "Create a product line",
   "/paths/~1api~1Product~1CreateLocationAlias/post/summary": "Create a location alias (legacy contract)",
   "/paths/~1api~1Product~1UpdateLocationAlias/post/summary": "Update location aliases (legacy contract)",
   "/paths/~1api~1Product~1DeleteLocationAlias/post/summary": "Delete a location alias (legacy contract)",
@@ -37,6 +37,11 @@
   "/paths/~1v2~1location-aliases/patch/summary": "Update multiple aliases at once, such as changing the default",
   "/paths/~1v2~1lifestyle~1generate/post/summary": "Generate lifestyle shots from an image",
   "/paths/~1v2~1lifestyle~1generations~1{generationId}/get/summary": "Get a generation with newly signed URLs",
-  "/info/description": "GraphXServer.io public API. V1 preserves PascalCase paths and the legacy tObject envelope for successful responses. Errors use Problem Details (RFC 9457, `application/problem+json`) with the corresponding HTTP status.",
-  "/tags/2/description": "Legacy public API contract"
+  "/info/description": "GraphxServer.io public API. V1 product and mockup operations preserve PascalCase paths and the legacy tObject envelope for successful responses. Errors use Problem Details (RFC 9457, `application/problem+json`) with the corresponding HTTP status.",
+  "/paths/~1api~1ProductMockupRequest~1GetProductMockupRequestExternal/post/description": "Each view in `mockupRequestOrderProductExternalResponse[]` includes a `transactionID` for the render. It is `null` until a render is available.",
+  "/paths/~1api~1ProductMockupRequest~1CreateMockupOrderForMultipleViews/post/description": "Each view in `mockupOrderProductResponse.mockupRequestOrderProductViewResponse[]` includes a `transactionID` for the render. It is `null` until a render is available.",
+  "/paths/~1api~1ProductMockupRequest~1GetProductMockupRequestStatus/post/description": "Each view in `mockupRequestOrderProduct[]` includes a `transactionID` for the render. It is `null` until a render is available.",
+  "/paths/~1api~1ProductMockupRequest~1GetStatusForMultipleViewMockup/post/description": "Each view in `mockupOrderProductResponse.mockupRequestOrderProductViewResponse[]` includes a `transactionID` for the render. It is `null` until a render is available.",
+  "/paths/~1api~1ProductMockupRequest~1GetProductLineMockupRequestExternal/post/description": "Each view in `productLine[].productLineMockupRequestOrderProduct[]` includes a `transactionID` for the render. It is `null` until a render is available.",
+  "/paths/~1api~1ProductMockupRequest~1GetProductLineMockupRequestStatus/post/description": "Each view in `productLine[].productLineMockupRequestOrderProduct[]` includes a `transactionID` for the render. It is `null` until a render is available."
 }

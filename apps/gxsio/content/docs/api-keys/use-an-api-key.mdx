@@ -1,30 +1,42 @@
 ---
 title: Use an API key
-description: Authenticate GraphxServer.io API requests with an organization API key.
+description: Send your first authenticated request and troubleshoot access errors.
 ---
 
-The GraphxServer.io API accepts an organization API key directly in the `Authorization` header. [Create a key](/docs/api-keys) in the same environment as the API you plan to call.
+[Create a key](/docs/api-keys) in the organization whose data you need. Load the secret into `GXS_API_KEY` from your server's secret manager.
 
 ## Send a request
 
-Load `GXS_API_KEY` from your secret store, then send it as a Bearer credential. This example calls the development API.
+Start with a read-only request to list suppliers. Replace `Acme` with your company name. The `--data-urlencode` option handles spaces and special characters.
 
 ```bash
-curl --fail-with-body \
-  "https://api.graphxserver.io/api/ProductMockupRequest/GetSuppliersForCompany?companyname=Acme" \
-  --header "Authorization: Bearer $GXS_API_KEY"
+curl --fail-with-body --get \
+  'https://beta.api.graphxserver.io/api/ProductMockupRequest/GetSuppliersForCompany' \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --data-urlencode 'companyname=Acme'
 ```
 
-Replace `Acme` with your company name. Keep the `/api/api/` prefix for this V1 endpoint. The [API reference](/docs/api#base-url) explains how the base URL combines with V1 and V2 paths.
+Send the full key after `Bearer` with one space between them. Keep the key on your server. Never include it in a URL, browser application, or mobile app.
 
-The key determines which company's data you can access. Requests for another company's records fail. Keep the secret in server code or scripts, and never expose it in a browser app or logs.
+## Read the response
+
+The V1 response includes a `tObject` array. Each supplier has an ID and a display name. An example with one supplier looks like this.
+
+```json
+{
+  "tObject": [
+    { "id": 7, "title": "Example Apparel" }
+  ]
+}
+```
+
+Use the supplier ID when [requesting a mockup](/docs/mockups). Changing the company name in a request does not grant access to another organization's records.
 
 ## Handle authentication errors
 
-A request without the authorization header returns `401`. If a previously working key fails, check that it belongs to the right environment and has not expired, been revoked, or been replaced during rotation.
+| Status | Next step |
+| --- | --- |
+| `401 Unauthorized` | Check the Bearer header, then verify that the key is active and has not expired or been replaced. |
+| `403 Forbidden` | Confirm the organization owns or can access the resource and that the key has the [required permission](/docs/api#required-permissions). |
 
-[Key management](/docs/api-keys#change-rotate-or-retire-a-key) explains how to rotate and revoke keys, including the delay before an old key stops working.
-
-## Explore endpoints
-
-Browse the [API reference](/docs/api) for products, mockup requests, location aliases, lifestyle images, and health checks. Its playground sends real requests to the development API. Use a test organization's key when trying operations that change data.
+[Rotate or revoke a key](/docs/api-keys#change-rotate-or-retire-a-key) if the secret was exposed. For other failures, see [API errors](/docs/api#errors).

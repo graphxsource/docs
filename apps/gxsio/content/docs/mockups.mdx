@@ -1,0 +1,125 @@
+---
+title: Create and track a mockup
+description: Choose a product part, find a printable location, submit artwork, and retrieve the finished image.
+---
+
+A product can have several parts, such as different colors of the same shirt. Each part can have views, such as front and back. A location tells the API where to place artwork on a view.
+
+This guide uses the [V1 product mockup endpoints](/docs/api/v1/product-mockup-requests). [Set up your API key](/docs/api-keys/use-an-api-key) first. Replace the example identifiers and artwork URL with your own values.
+
+## Find a product and part
+
+List the first page of products available to your organization.
+
+```bash
+base='https://beta.api.graphxserver.io/api/ProductMockupRequest'
+curl --fail-with-body --get "$base/GetProductListForCustomer" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --data-urlencode 'CustomerName=Acme' \
+  --data-urlencode 'Page=1'
+```
+
+Look in `tObject.data` for the product's `externalId` and `supplier.id`. Use `tObject.totalPages` to decide whether to request more pages.
+
+Pass the external ID as `productID` to list the available parts. This lookup uses POST and reads data.
+
+```bash
+curl --fail-with-body "$base/GetProductPartsByProductID" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --json '{"tObject":{"companyName":"Acme","productID":"TEE-100","supplierId":"7"}}'
+```
+
+Each item in `tObject` has a `productPartId` and a `color`. For example, the white shirt might have the part ID `TEE-100-WH`.
+
+## Choose a view and location
+
+Use the product's external ID again to find its mapped locations.
+
+```bash
+curl --fail-with-body --get "$base/GetMappedSupplierLocationsForProduct" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --data-urlencode 'ProductId=TEE-100' \
+  --data-urlencode 'supplierId=7' \
+  --data-urlencode 'companyname=Acme'
+```
+
+Each item in `tObject` contains a `productViewId` and a `locations` array. Choose a location on the desired view and copy its `baseLocationName` or `supplierLocationName`. Use `GetProductViews` with the part ID to check which views the part supports.
+
+## Submit the artwork
+
+<Callout type="warn" title="This creates a real order">
+Check the product, artwork, and organization before sending the request. Use an HTTPS artwork URL that the API can download without signing in.
+</Callout>
+
+Despite its name, `GetProductMockupRequestExternal` creates a mockup. Send exactly one product in `mockupRequestOrderProduct`. This example places a logo on the front of a shirt.
+
+```bash
+curl --fail-with-body "$base/GetProductMockupRequestExternal" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --json @- <<'JSON'
+{
+  "tObject": {
+    "CompanyName": "Acme",
+    "mockupRequestType": "Standard",
+    "PONumber": "ACME-1042",
+    "OutputFileFormat": "png",
+    "mockupRequestOrderProduct": [
+      {
+        "ProductPartId": "TEE-100-WH",
+        "supplierId": "7",
+        "ProductViewId": 38,
+        "mockupRequestOrderProductLocation": [
+          {
+            "LocationName": "Full Front",
+            "artURL": "https://cdn.example.com/logo.png"
+          }
+        ]
+      }
+    ]
+  }
+}
+JSON
+```
+
+Save `tObject.mockupOrderNumber`. A response may already include the finished image in `tObject.mockupRequestOrderProductExternalResponse`. If the order is still running, the response can look like this excerpt.
+
+```json
+{
+  "tObject": {
+    "mockupOrderNumber": "MCKP-1A2B3C4D",
+    "mockupOrderStatus": "In Progress"
+  }
+}
+```
+
+## Retrieve the image
+
+Check the existing order instead of submitting the artwork again. Pass the returned number as `MockupOrderNumber` with an uppercase M.
+
+```bash
+curl --fail-with-body "$base/GetProductMockupRequestStatus" \
+  --header "Authorization: Bearer $GXS_API_KEY" \
+  --json '{"tObject":{"CompanyName":"Acme","MockupOrderNumber":"MCKP-1A2B3C4D"}}'
+```
+
+Read `tObject.mockupOrderStatus` and inspect the items in `tObject.mockupRequestOrderProduct`.
+
+| Status | What to do |
+| --- | --- |
+| `In Progress` | The image URL can be null. Wait before checking again and set a time limit for polling. |
+| `Processed` | For a Standard mockup, use the available `standardDecoratedProductURL` for each view. |
+| `Error` | Stop polling and check `errorDetail` when present. Keep the order number for support. |
+
+## Request multiple views
+
+Use `CreateMockupOrderForMultipleViews` for up to 20 views of one part. The field names and types differ from the single-view request.
+
+| Field | Single view | Multiple views |
+| --- | --- | --- |
+| Company on creation | `CompanyName` | `companyName` |
+| Part | `ProductPartId` | `productPartID` |
+| Supplier | `supplierId` as a string | `supplierID` as a number |
+| View | `ProductViewId` | `productViewID` |
+| Location | `LocationName` | `locationName` |
+
+For status, send `CompanyName` and `mockupOrderNumber` in `tObject` to `GetStatusForMultipleViewMockup`. Omit `regenerateProductViewID` when polling. A positive view ID requests a new render of that view.

@@ -12,16 +12,16 @@ _openapi:
       title: Get available base colors
       url: '#get-available-base-colors'
     - depth: 2
-      title: Create a product line (new V1 endpoint)
-      url: '#create-a-product-line-new-v1-endpoint'
+      title: Create a product line
+      url: '#create-a-product-line'
   structuredData:
     headings:
       - content: Get customer product lines
         id: get-customer-product-lines
       - content: Get available base colors
         id: get-available-base-colors
-      - content: Create a product line (new V1 endpoint)
-        id: create-a-product-line-new-v1-endpoint
+      - content: Create a product line
+        id: create-a-product-line
     contents: []
 ---
 
@@ -32,7 +32,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/api/ProductLine/GetAllProductLines","method":"get"},{"path":"/api/ProductLine/GetAllProductColors","method":"get"},{"path":"/api/ProductLine/create","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/api/ProductLine/GetAllProductLines","method":"get"},{"path":"/api/ProductLine/GetAllProductColors","method":"get"},{"path":"/api/ProductLine/create","method":"post"}]} showTitle showDescription />
     </>
   );
 }
