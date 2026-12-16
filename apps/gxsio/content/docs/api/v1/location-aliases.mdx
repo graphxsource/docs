@@ -37,7 +37,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/api/Product/CreateLocationAlias","method":"post"},{"path":"/api/Product/UpdateLocationAlias","method":"post"},{"path":"/api/Product/DeleteLocationAlias","method":"post"},{"path":"/api/Product/FetchAllLocationAlias","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/api/Product/CreateLocationAlias","method":"post"},{"path":"/api/Product/UpdateLocationAlias","method":"post"},{"path":"/api/Product/DeleteLocationAlias","method":"post"},{"path":"/api/Product/FetchAllLocationAlias","method":"get"}]} showTitle showDescription />
     </>
   );
 }

@@ -42,7 +42,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/v2/product-views/{productViewId}/locations/{locationId}/aliases","method":"get"},{"path":"/v2/product-views/{productViewId}/locations/{locationId}/aliases","method":"post"},{"path":"/v2/location-aliases/{id}","method":"patch"},{"path":"/v2/location-aliases/{id}","method":"delete"},{"path":"/v2/location-aliases","method":"patch"}]} showTitle />
+      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/v2/product-views/{productViewId}/locations/{locationId}/aliases","method":"get"},{"path":"/v2/product-views/{productViewId}/locations/{locationId}/aliases","method":"post"},{"path":"/v2/location-aliases/{id}","method":"patch"},{"path":"/v2/location-aliases/{id}","method":"delete"},{"path":"/v2/location-aliases","method":"patch"}]} showTitle showDescription />
     </>
   );
 }

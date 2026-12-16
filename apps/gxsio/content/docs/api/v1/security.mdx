@@ -24,7 +24,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/api/Security/GetGraphXServerAPIToken","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/api/Security/GetGraphXServerAPIToken","method":"post"}]} showTitle showDescription />
     </>
   );
 }

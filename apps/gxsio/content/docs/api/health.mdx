@@ -23,7 +23,7 @@ _openapi:
       - content: Liveness probe
         id: liveness-probe
     contents:
-      - content: Detailed status for each dependency
+      - content: Check the overall status of the API
         heading: full-health-check
       - content: Whether the service is ready to handle traffic
         heading: readiness-probe
@@ -38,7 +38,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/health","method":"get"},{"path":"/health/ready","method":"get"},{"path":"/health/live","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi/gxsio.json" webhooks={[]} operations={[{"path":"/health","method":"get"},{"path":"/health/ready","method":"get"},{"path":"/health/live","method":"get"}]} showTitle showDescription />
     </>
   );
 }

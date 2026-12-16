@@ -3,10 +3,13 @@ import { fileURLToPath } from "node:url";
 import { generateFiles } from "fumadocs-openapi";
 import { createOpenAPI } from "fumadocs-openapi/server";
 
+import { prepareCatalog } from "./pdb.mjs";
+import { applyPublicContract, productionUrl } from "./public-contract.mjs";
+
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 
 const schemaPath = "./public/openapi/gxsio.json";
-const schemaURL = "https://api.graphxserver.io/api-json";
+const schemaURL = `${productionUrl}/api-json`;
 
 // Upstream tag names mix "Legacy V1 -", "V1 ·" and "v2 ·" prefixes. A version
 // prefix puts the group in a `v1/` or `v2/` folder; tags without one, such as
@@ -29,6 +32,10 @@ function slugify(value) {
 }
 
 function pageFor(tag) {
+  if (tag.startsWith("PDB · ")) {
+    const title = tag.slice("PDB · ".length);
+    return { path: `pdb/${slugify(title)}.mdx`, title };
+  }
   const match = versionedTag.exec(tag);
   const name = match ? match[2].trim() : tag;
   const title = titles[name] ?? name;
@@ -36,7 +43,10 @@ function pageFor(tag) {
   return { path: match ? `v${match[1]}/${slug}.mdx` : `${slug}.mdx`, title };
 }
 
-if (process.argv.includes("--refresh")) {
+async function loadSchema() {
+  const published = JSON.parse(await readFile(schemaPath, "utf8"));
+  if (!process.argv.includes("--refresh")) return published;
+
   const response = await fetch(schemaURL, {
     signal: AbortSignal.timeout(30_000),
   });
@@ -46,7 +56,21 @@ if (process.argv.includes("--refresh")) {
   if (!schema.openapi?.startsWith("3.") || !schema.paths?.["/health"]) {
     throw new Error("The GXSIO API did not return its OpenAPI schema");
   }
-  // Keep manually reviewed English prose when refreshing the upstream schema.
+  prepareCatalog(schema);
+  for (const [path, operations] of Object.entries(schema.paths)) {
+    if (path.startsWith("/api/pdb/")) continue;
+    for (const method of Object.keys(operations)) {
+      if (!published.paths[path]?.[method]) {
+        throw new Error(
+          `Review new operation before publishing: ${method} ${path}`,
+        );
+      }
+    }
+  }
+  return schema;
+}
+
+async function applyTranslations(schema) {
   const translations = JSON.parse(
     await readFile(new URL("./gxsio-openapi.en.json", import.meta.url), "utf8"),
   );
@@ -65,20 +89,13 @@ if (process.argv.includes("--refresh")) {
     }
     target[field] = translation;
   }
-  // Public docs describe API-key authentication only.
-  for (const scheme of Object.values(
-    schema.components?.securitySchemes ?? {},
-  )) {
-    if (scheme.type === "http" && scheme.scheme === "bearer") {
-      scheme.description =
-        "An organization API key (GXS_O-...) sent as Authorization: Bearer GXS_O-...";
-    }
-  }
-  await mkdir("./public/openapi", { recursive: true });
-  await writeFile(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
 }
 
-const schema = JSON.parse(await readFile(schemaPath, "utf8"));
+const schema = await loadSchema();
+await applyTranslations(schema);
+applyPublicContract(schema);
+await mkdir("./public/openapi", { recursive: true });
+await writeFile(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
 await generateFiles({
   input: createOpenAPI({ input: [schemaPath] }),
   output: "./content/docs/api",
@@ -105,7 +122,7 @@ await generateFiles({
     }
   },
   // These files are generated from the schema, including endpoint descriptions.
-  includeDescription: false,
+  includeDescription: true,
   frontmatter: (title) => ({ title }),
 });
 
